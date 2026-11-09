@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { readInterviewStartResponse } from '@/lib/interviews/api-response.mjs';
 import { saveInterviewSession } from '@/lib/interviews/session.mjs';
 import type { InterviewConfig, InterviewMode, InterviewType } from '@/lib/interviews/types';
@@ -26,7 +26,10 @@ export function InterviewSetupForm() {
   });
   const [error, setError] = useState('');
 
-  async function start() {
+  async function start(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading) return;
+
     setLoading(true);
     setError('');
     try {
@@ -59,7 +62,7 @@ export function InterviewSetupForm() {
     }`;
 
   return (
-    <div className="space-y-8">
+    <form className="space-y-8" onSubmit={start}>
       <section>
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-xl font-extrabold">1. Interview type</h2>
@@ -83,7 +86,23 @@ export function InterviewSetupForm() {
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-xl font-extrabold">Interview details</h2>
         <div className="mt-5 grid gap-5 md:grid-cols-2">
-          <label className="text-sm font-semibold">Target job role<input value={config.jobRole} onChange={(event) => setConfig({ ...config, jobRole: event.target.value })} className="input mt-2" placeholder="e.g. Frontend Developer" /></label>
+          <div>
+            <label className="text-sm font-semibold" htmlFor="job-role">Target job role</label>
+            <input
+              id="job-role"
+              value={config.jobRole}
+              onChange={(event) => setConfig({ ...config, jobRole: event.target.value })}
+              className="input mt-2"
+              placeholder="e.g. Frontend Developer"
+              required
+              minLength={2}
+              maxLength={120}
+              aria-describedby="job-role-help"
+            />
+            <p id="job-role-help" className="mt-2 text-xs text-slate-500">
+              Use 2–120 characters so questions can be tailored to the role.
+            </p>
+          </div>
           <label className="text-sm font-semibold">Experience level<select value={config.experienceLevel} onChange={(event) => setConfig({ ...config, experienceLevel: event.target.value as InterviewConfig['experienceLevel'] })} className="input mt-2"><option value="student">Student</option><option value="entry">Entry level</option><option value="mid">Mid level</option><option value="senior">Senior</option></select></label>
           <label className="text-sm font-semibold">Difficulty<select value={config.difficulty} onChange={(event) => setConfig({ ...config, difficulty: event.target.value as InterviewConfig['difficulty'] })} className="input mt-2"><option value="easy">Easy</option><option value="balanced">Balanced</option><option value="challenging">Challenging</option></select></label>
           <label className="text-sm font-semibold">Questions<select value={config.questionCount} onChange={(event) => setConfig({ ...config, questionCount: Number(event.target.value) })} className="input mt-2"><option value={5}>5 questions</option><option value={8}>8 questions</option><option value={10}>10 questions</option></select></label>
@@ -109,11 +128,11 @@ export function InterviewSetupForm() {
         </div>
       </section>
 
-      {error && <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 font-medium text-red-700">{error}</p>}
+      {error && <p role="alert" aria-live="assertive" className="rounded-2xl border border-red-200 bg-red-50 p-4 font-medium text-red-700">{error}</p>}
 
-      <button disabled={loading || config.jobRole.trim().length < 2} onClick={start} className="btn btn-primary w-full py-4 text-base shadow-lg shadow-indigo-200 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto md:min-w-60">
+      <button type="submit" disabled={loading || config.jobRole.trim().length < 2} className="btn btn-primary w-full py-4 text-base shadow-lg shadow-indigo-200 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto md:min-w-60">
         {loading ? 'Preparing interview…' : 'Start interview →'}
       </button>
-    </div>
+    </form>
   );
 }
