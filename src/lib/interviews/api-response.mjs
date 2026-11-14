@@ -4,8 +4,10 @@ function isRecord(candidate) {
   return Boolean(candidate) && typeof candidate === 'object' && !Array.isArray(candidate);
 }
 
-function isStringList(candidate) {
-  return Array.isArray(candidate) && candidate.every((item) => typeof item === 'string' && item.trim());
+function isQuestionList(candidate) {
+  return Array.isArray(candidate) && candidate.every(
+    (item) => typeof item === 'string' && item.trim().length > 0 && item.trim().length <= 2_000,
+  );
 }
 
 async function readJsonObject(response, fallbackMessage) {
@@ -32,15 +34,17 @@ async function readJsonObject(response, fallbackMessage) {
  *
  * @param {{ ok: boolean, json: () => Promise<unknown> }} response
  * @param {string} fallbackMessage
+ * @param {{ expectedQuestionCount?: number }} [options]
  */
-export async function readInterviewStartResponse(response, fallbackMessage) {
+export async function readInterviewStartResponse(response, fallbackMessage, { expectedQuestionCount } = {}) {
   const data = await readJsonObject(response, fallbackMessage);
   if (
     typeof data.id !== 'string' ||
     !data.id.trim() ||
-    !isStringList(data.questions) ||
+    !isQuestionList(data.questions) ||
     data.questions.length === 0 ||
-    data.questions.length > 10
+    data.questions.length > 10 ||
+    (expectedQuestionCount !== undefined && data.questions.length !== expectedQuestionCount)
   ) {
     throw new Error(fallbackMessage);
   }

@@ -89,6 +89,11 @@ test('rejects invalid JSON and a session stored under the wrong id', () => {
 
 test('rejects malformed questions and interview configuration', () => {
   assert.equal(parseStoredInterviewSession(JSON.stringify({ ...session, questions: [''] }), session.id), null);
+  assert.equal(parseStoredInterviewSession(JSON.stringify({ ...session, questions: [] }), session.id), null);
+  assert.equal(
+    parseStoredInterviewSession(JSON.stringify({ ...session, questions: ['x'.repeat(2_001)] }), session.id),
+    null,
+  );
   assert.equal(
     parseStoredInterviewSession(JSON.stringify({ ...session, config: { ...config, mode: 'video' } }), session.id),
     null,
@@ -114,6 +119,26 @@ test('rejects malformed or impossible answer history', () => {
           answer: 'A sufficiently complete answer.',
           feedback: { ...feedback, followUpQuestion: 42 },
         }],
+      }),
+      session.id,
+    ),
+    null,
+  );
+  assert.equal(
+    parseStoredInterviewSession(
+      JSON.stringify({
+        ...session,
+        answers: [{ question: session.questions[1], answer: 'A complete but mismatched answer.', feedback }],
+      }),
+      session.id,
+    ),
+    null,
+  );
+  assert.equal(
+    parseStoredInterviewSession(
+      JSON.stringify({
+        ...session,
+        answers: [{ question: session.questions[0], answer: 'x'.repeat(8_001), feedback }],
       }),
       session.id,
     ),

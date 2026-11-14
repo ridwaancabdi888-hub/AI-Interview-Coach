@@ -38,7 +38,9 @@ export function InterviewSetupForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config),
       });
-      const data = await readInterviewStartResponse(response, 'Unable to start interview');
+      const data = await readInterviewStartResponse(response, 'Unable to start interview', {
+        expectedQuestionCount: config.questionCount,
+      });
       const saved = saveInterviewSession(
         sessionStorage,
         `interview:${data.id}`,

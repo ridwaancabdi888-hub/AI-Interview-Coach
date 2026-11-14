@@ -1,7 +1,9 @@
 import { interviewConfigError } from './validation.mjs';
 
-function isStringList(candidate) {
-  return Array.isArray(candidate) && candidate.every((item) => typeof item === 'string' && item.trim());
+function isStringList(candidate, maxLength = Infinity) {
+  return Array.isArray(candidate) && candidate.every(
+    (item) => typeof item === 'string' && item.trim().length > 0 && item.trim().length <= maxLength,
+  );
 }
 
 export function isAnswerFeedback(candidate) {
@@ -37,17 +39,18 @@ export function parseStoredInterviewSession(raw, expectedId) {
 
     const session = /** @type {Record<string, unknown>} */ (candidate);
     if (session.id !== expectedId || interviewConfigError(session.config)) return null;
-    if (!isStringList(session.questions) || session.questions.length > 10) return null;
+    if (!isStringList(session.questions, 2_000) || session.questions.length === 0 || session.questions.length > 10) return null;
     if (!Array.isArray(session.answers) || session.answers.length > session.questions.length) return null;
 
-    const answersAreValid = session.answers.every((item) => {
+    const answersAreValid = session.answers.every((item, index) => {
       if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
       const answer = /** @type {Record<string, unknown>} */ (item);
       return (
         typeof answer.question === 'string' &&
-        answer.question.trim().length > 0 &&
+        answer.question === session.questions[index] &&
         typeof answer.answer === 'string' &&
         answer.answer.trim().length >= 10 &&
+        answer.answer.trim().length <= 8_000 &&
         isAnswerFeedback(answer.feedback)
       );
     });

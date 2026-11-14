@@ -73,4 +73,30 @@ test('rejects malformed successful responses before they reach UI state', async 
     ),
     /Unable to evaluate answer/,
   );
+  await assert.rejects(
+    readInterviewStartResponse(
+      response({ payload: { id: 'interview-123', questions: ['Only one question?'] } }),
+      'Unable to start interview',
+      { expectedQuestionCount: 5 },
+    ),
+    /Unable to start interview/,
+  );
+  await assert.rejects(
+    readInterviewStartResponse(
+      response({ payload: { id: 'interview-123', questions: ['x'.repeat(2_001)] } }),
+      'Unable to start interview',
+    ),
+    /Unable to start interview/,
+  );
+});
+
+test('accepts the exact number of questions requested by the setup', async () => {
+  const questions = Array.from({ length: 5 }, (_, index) => `Question ${index + 1}?`);
+  const started = await readInterviewStartResponse(
+    response({ payload: { id: 'interview-123', questions } }),
+    'Unable to start interview',
+    { expectedQuestionCount: 5 },
+  );
+
+  assert.deepEqual(started.questions, questions);
 });
