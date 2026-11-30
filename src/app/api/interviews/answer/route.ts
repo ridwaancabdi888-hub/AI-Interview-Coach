@@ -21,8 +21,14 @@ export async function POST(request: NextRequest) {
   );
   if (limited) return limited;
 
+  let body: { question: string; answer: string; config: InterviewConfig };
   try {
-    const body = await request.json() as { question: string; answer: string; config: InterviewConfig };
+    body = await request.json() as typeof body;
+  } catch {
+    return NextResponse.json({ error: 'Invalid answer submission.' }, { status: 400 });
+  }
+
+  try {
     const validationError = answerPayloadError(body);
     if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
     const feedback = await evaluateAnswer(body.question, body.answer, body.config);

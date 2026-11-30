@@ -1,33 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateQuestions } from '@/lib/ai/openai';
+import { fallbackQuestions } from '@/lib/ai/normalize.mjs';
 import { interviewConfigError } from '@/lib/interviews/validation.mjs';
 import { enforceRateLimit } from '@/lib/rate-limit/distributed';
 import { createClient } from '@/lib/supabase/server';
 import type { InterviewConfig } from '@/lib/interviews/types';
-
-const fallbackQuestions: Record<InterviewConfig['type'], string[]> = {
-  technical: [
-    'Tell me about a technical project you are proud of and the decisions you made.',
-    'How would you investigate and fix a production bug?',
-    'How do you improve the performance of a web application?',
-    'How do you keep code secure, maintainable, and easy to test?',
-    'Describe how you would design a feature for many concurrent users.',
-  ],
-  behavioral: [
-    'Tell me about a difficult challenge and how you handled it.',
-    'Describe a disagreement with a teammate and how you resolved it.',
-    'Tell me about a mistake you made and what you learned.',
-    'Give an example of a time you demonstrated leadership.',
-    'Describe a time priorities changed suddenly and what you did.',
-  ],
-  general: [
-    'Tell me about yourself and why this role interests you.',
-    'What are your strongest professional qualities?',
-    'What skill are you currently improving?',
-    'Why should an employer choose you?',
-    'Where would you like your career to grow in the next three years?',
-  ],
-};
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -45,21 +22,26 @@ export async function POST(request: NextRequest) {
   );
   if (limited) return limited;
 
+  let config: InterviewConfig;
   try {
-    const config = await request.json() as InterviewConfig;
+    config = await request.json() as InterviewConfig;
+  } catch {
+    return NextResponse.json({ error: 'Invalid interview settings.' }, { status: 400 });
+  }
+
+  try {
     const validationError = interviewConfigError(config);
     if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
 
     let questions: string[];
-    let usingFallback = false;
+    let usingFallback: boolean;
 
     try {
-      questions = await generateQuestions(config);
+      ({ questions, usedFallback: usingFallback } = await generateQuestions(config));
     } catch (error) {
       console.error('AI question generation failed; using fallback questions', error);
       usingFallback = true;
-      const base = fallbackQuestions[config.type];
-      questions = Array.from({ length: config.questionCount }, (_, index) => base[index % base.length]);
+      questions = fallbackQuestions(config.type, config.questionCount);
     }
 
     return NextResponse.json({
